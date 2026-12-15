@@ -336,13 +336,15 @@ V.overview = {
       <div id="pbrief" aria-hidden="true"></div>`;
     searchBox($('#ov-s'), (x) => { V.map.pending = x; go('map'); });
     bindSeg($('#htools'), (k, v) => { this.scen = v; this.fill(); });
-    const m = (this.m = new GeoMap($('#hm'), D.states, { label: 'Map of India, states shaded by fast chargers needed', pad: PH ? [70, 16, 16, 16] : [96, 64, 48, 440] }));
+    const m = (this.m = new GeoMap($('#hm'), D.states.filter((f) => !['AN', 'LD'].includes(f.properties.state)), { label: 'Map of India, states shaded by fast chargers needed', pad: PH ? [70, 16, 16, 16] : [40, 300, 40, 470] }));
     glassify(m); m.leg.remove(); m.zoom.filter((e) => (e.type === 'wheel' ? e.ctrlKey || e.metaKey : !e.button)); m.onzoom = () => { this.placeMap(); };
     m.draw = () => {
-      basemap(m);
+      /* a clean India: one soft shadow under the country, no neighbours or rivers outside it */
+      m.L.base.selectAll('path.in6').data([{ type: 'FeatureCollection', features: D.states }]).join('path').attr('class', 'in6').attr('d', m.path);
       m.L.area.selectAll('path').data(D.states, (f) => f.properties.state).join('path').attr('class', (f) => 'st d6' + (f.properties.state === 'MH' ? ' mh6' : '')).attr('d', m.path).on('mousemove', (e, f) => showTip(e, `<b>${esc(f.properties.state_name)}</b><br>${nf(fast(f.properties, this.scen))} fast chargers needed (60 kW and bus)<br>${short(f.properties.total)} EVs<small>Click to open</small>`)).on('mouseleave', hideTip).on('click', (e, f) => { V.map.pending = { k: 's', id: f.properties.state }; go('map'); });
       m.L.area.selectAll('path.mh6').raise();
-      towns(m, (t) => t[3] > 4000000);
+      towns(m, (t) => ['Delhi', 'Mumbai', 'Kolkata', 'Chennai', 'Greater Mumbai', 'Kolkata (M Corp.)', 'Chennai (M Corp.)', 'DMC (U)'].includes(t[0]) || (t[3] > 4000000 && /^(Delhi|Mumbai|Kolkata|Chennai)/.test(t[0])));
+      m.svg.classed('clean6', true);
       this.paintMap();
     };
     m.after = () => { this.placeMap(); declutter(m, '#htags .tg5, #hlead circle'); setTimeout(() => declutter(m, '#htags .tg5, #hlead circle'), 350); };
@@ -353,7 +355,7 @@ V.overview = {
     const m = this.m; if (!m || !m.W) return; const sc = this.scen, f = (p) => fast(p, sc), vals = states.map(f), s6 = fsc(vals, HT);
     m.L.area.selectAll('path').transition().duration(RM ? 0 : 400).attr('fill', (x) => s6(f(x.properties)));
     const q = s6.quantiles ? s6.quantiles() : null, lo = d3.min(vals), hi = d3.max(vals);
-    $('#hleg').innerHTML = `<b>Fast chargers needed per state, ${sc === 'today' ? 'today' : '2030'}</b><div class="ramp">${HT.map((c) => `<span style="background:${c}"></span>`).join('')}</div><div class="rl"><span>${nf(lo)}</span><span>${nf(hi)}</span></div><div class="lgl lgm"><i></i>Maharashtra, our pilot state</div>`;
+    $('#hleg').innerHTML = `<b>Fast chargers needed per state, ${sc === 'today' ? 'today' : '2030'}</b><div class="ramp">${HT.map((c) => `<span style="background:${c}"></span>`).join('')}</div><div class="rl"><span>${nf(lo)}</span><span>${nf(hi)}</span></div><div class="lgl lgm"><i></i>Maharashtra, our pilot state, raised</div>`;
   },
   fill() {
     const sc = this.scen, yr = sc === 'today' ? 'today' : 'by 2030', mhN = run(MH, C, sc).need, inN = run(IN, C, sc).need, mhF = mhN.L3 + mhN.L3_bus, inF = inN.L3 + inN.L3_bus;
@@ -364,7 +366,7 @@ V.overview = {
     const mid = ends[Math.floor(ends.length * 0.62)];
     const mhc = d3.geoCentroid(D.states.find((x) => x.properties.state === 'MH'));
     this.TM = [
-      [mhc, 190, 60, 'g', 'Maharashtra, our pilot', `${nf(mhF)} fast chargers needed, ${nf(apMH)} of ${nf(apAll)} PM E-DRIVE approvals`],
+      [mhc, 320, 75, 'g', 'Maharashtra, our pilot', `${nf(mhF)} fast chargers needed, ${nf(apMH)} of ${nf(apAll)} PM E-DRIVE approvals`],
     ];
     $('#htags').innerHTML = this.TM.map(([, , , c, h, t], i) => `<button type="button" class="tg5 t-${c}" data-i="${i}"><span><b>${esc(h)}</b><small>${t}</small></span></button>`).join('');
     $$('#htags .tg5').forEach((b) => (b.onclick = () => { V.map.pending = { k: 's', id: 'MH' }; go('map'); }));
