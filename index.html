@@ -256,7 +256,7 @@ button,select,input{font:inherit;color:inherit}
     <a href="#method">Method</a>
     <a href="#roadmap">Roadmap</a>
   </nav>
-  <div class="tr-r"><button class="btn pri sm" type="button" id="top-demo"><svg aria-hidden="true"><use href="#i-play"/></svg>Guided demo</button></div>
+  <div class="tr-r"><button class="btn pri sm" type="button" id="top-demo"><svg aria-hidden="true"><use href="#i-play"/></svg>Guide mode</button></div>
 </header>
 <main class="main" id="main" tabindex="-1">
   <section class="view" id="v-overview" aria-label="Overview"></section>
@@ -691,6 +691,8 @@ circle.kn{fill:var(--ink);stroke:var(--paper);stroke-width:1.5px;vector-effect:n
 .kn-k{margin:0}
 .lgn{font-size:13px;color:var(--mute);margin-top:4px;max-width:260px}
 .lgl{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ink2);margin-top:8px}
+.d6.mh6{stroke:var(--ink);stroke-width:2.4;fill-opacity:1}.lgm i{width:16px;height:12px;border-radius:3px;outline:none;background:transparent;border:2.4px solid var(--ink)}.bh6{display:block;font-size:13px;color:var(--ink2);margin:6px 0 -4px}
+
 .z8{width:16px;height:12px;border:1px solid var(--line);background:repeating-linear-gradient(45deg,var(--paper) 0 3px,var(--line) 3px 4px)}
 .gs8{display:grid;gap:12px}
 .gsh{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:center;max-width:100%}.gsh b{display:block;font-size:40px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;padding-right:2px}.gsh span{display:block;min-width:0;font-size:13px;line-height:1.4;color:var(--ink2);overflow-wrap:break-word}
@@ -760,7 +762,7 @@ circle.kn{fill:var(--ink);stroke:var(--paper);stroke-width:1.5px;vector-effect:n
 
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" aria-live="polite"></aside>
-<div class="glass" id="coach" hidden><div><small id="c-step"></small><b id="c-h"></b><p id="c-p"></p></div><div style="display:flex;gap:6px"><button class="btn sm" id="c-x" type="button">Stop</button><button class="btn sm pri" id="c-n" type="button">Next</button></div><div class="pb"><span id="c-pb"></span></div></div>
+<div class="glass" id="coach" hidden><div><small id="c-step"></small><b id="c-h"></b><p id="c-p"></p></div><div style="display:flex;gap:6px"><button class="btn sm" id="c-x" type="button">Exit</button><button class="btn sm" id="c-b" type="button">Back</button><button class="btn sm pri" id="c-n" type="button">Next</button></div><div class="pb"><span id="c-pb"></span></div></div>
 <div id="xbox" hidden role="dialog" aria-modal="true" aria-labelledby="xb-h"><div class="xb"><h2 id="xb-h"></h2><p id="xb-p"></p><textarea id="xb-t" readonly aria-label="Data to copy"></textarea><div class="acts"><button class="btn sm" type="button" id="xb-dl">Try download</button><button class="btn sm" type="button" id="xb-x">Close</button><button class="btn pri sm" type="button" id="xb-copy">Copy</button></div></div></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="zero8" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#fbfbfa"/><rect width="1.2" height="6" fill="#c9cdc4"/></pattern></defs></svg>
 <script src="js/d3.min.js"></script>

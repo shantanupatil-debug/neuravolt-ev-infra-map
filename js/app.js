@@ -324,7 +324,7 @@ V.overview = {
   scen: 'today',
   init() {
     const el = $('#v-overview');
-    el.innerHTML = `<section class="hero6" aria-label="Maharashtra and the PM E-DRIVE charger approvals">
+    el.innerHTML = `<section class="hero6" aria-label="India: fast chargers needed by state, with Maharashtra as the pilot">
         <div class="mapbox hm6" id="hm"></div><svg class="leaders" id="hlead" aria-hidden="true"></svg><div id="htags"></div>
         <aside class="brief6" id="brief6"></aside>
         <div class="htools" id="htools"><div class="search" id="ov-s"></div>${seg('scen', [['today', 'Today'], ['trend', '2030']], this.scen)}</div>
@@ -336,15 +336,13 @@ V.overview = {
       <div id="pbrief" aria-hidden="true"></div>`;
     searchBox($('#ov-s'), (x) => { V.map.pending = x; go('map'); });
     bindSeg($('#htools'), (k, v) => { this.scen = v; this.fill(); });
-    const m = (this.m = new GeoMap($('#hm'), D.districts, { label: 'Map of Maharashtra districts shaded by 60 kW fast chargers needed', pad: PH ? [70, 16, 16, 16] : [96, 64, 48, 440] }));
+    const m = (this.m = new GeoMap($('#hm'), D.states, { label: 'Map of India, states shaded by fast chargers needed', pad: PH ? [70, 16, 16, 16] : [96, 64, 48, 440] }));
     glassify(m); m.leg.remove(); m.zoom.filter((e) => (e.type === 'wheel' ? e.ctrlKey || e.metaKey : !e.button)); m.onzoom = () => { this.placeMap(); };
     m.draw = () => {
       basemap(m);
-      m.L.area.selectAll('path').data(D.districts).join('path').attr('class', 'st d6').attr('d', m.path).on('mousemove', (e, f) => showTip(e, `<b>${esc(f.properties.district_key)}</b><br>${nf(run(f.properties, C, this.scen).need.L3)} fast chargers (60 kW) needed<small>Click to open</small>`)).on('mouseleave', hideTip).on('click', (e, f) => { V.map.pending = { k: 'd', id: f.properties.district_key }; go('map'); });
-      m.L.road.selectAll('path.road').data(D.routes).join('path').attr('class', 'road r6').attr('d', (r) => m.path(r.geom));
-      m.L.road.selectAll('path.nh6c').data([nh48]).join('path').attr('class', 'nh6c').attr('d', (r) => m.path(r.geom));
-      m.L.road.selectAll('path.nh6').data([nh48]).join('path').attr('class', 'nh6').attr('d', (r) => m.path(r.geom));
-      towns(m, (t) => t[4] === 'Maharashtra' && t[3] > 900000);
+      m.L.area.selectAll('path').data(D.states, (f) => f.properties.state).join('path').attr('class', (f) => 'st d6' + (f.properties.state === 'MH' ? ' mh6' : '')).attr('d', m.path).on('mousemove', (e, f) => showTip(e, `<b>${esc(f.properties.state_name)}</b><br>${nf(fast(f.properties, this.scen))} fast chargers needed (60 kW and bus)<br>${short(f.properties.total)} EVs<small>Click to open</small>`)).on('mouseleave', hideTip).on('click', (e, f) => { V.map.pending = { k: 's', id: f.properties.state }; go('map'); });
+      m.L.area.selectAll('path.mh6').raise();
+      towns(m, (t) => t[3] > 4000000);
       this.paintMap();
     };
     m.after = () => { this.placeMap(); declutter(m, '#htags .tg5, #hlead circle'); setTimeout(() => declutter(m, '#htags .tg5, #hlead circle'), 350); };
@@ -352,10 +350,10 @@ V.overview = {
   },
   show() { requestAnimationFrame(() => { this.placeMap(); if (this.m) declutter(this.m, '#htags .tg5, #hlead circle'); }); },
   paintMap() {
-    const m = this.m; if (!m || !m.W) return; const sc = this.scen, f = (p) => run(p, C, sc).need.L3, vals = dists.map(f), s6 = fsc(vals, HT);
+    const m = this.m; if (!m || !m.W) return; const sc = this.scen, f = (p) => fast(p, sc), vals = states.map(f), s6 = fsc(vals, HT);
     m.L.area.selectAll('path').transition().duration(RM ? 0 : 400).attr('fill', (x) => s6(f(x.properties)));
     const q = s6.quantiles ? s6.quantiles() : null, lo = d3.min(vals), hi = d3.max(vals);
-    $('#hleg').innerHTML = `<b>60 kW fast chargers needed per district, ${sc === 'today' ? 'today' : '2030'}</b><div class="ramp">${HT.map((c) => `<span style="background:${c}"></span>`).join('')}</div><div class="rl"><span>${nf(lo)}</span><span>${nf(hi)}</span></div><div class="lgl"><i></i>NH 48, the first corridor</div>`;
+    $('#hleg').innerHTML = `<b>Fast chargers needed per state, ${sc === 'today' ? 'today' : '2030'}</b><div class="ramp">${HT.map((c) => `<span style="background:${c}"></span>`).join('')}</div><div class="rl"><span>${nf(lo)}</span><span>${nf(hi)}</span></div><div class="lgl lgm"><i></i>Maharashtra, our pilot state</div>`;
   },
   fill() {
     const sc = this.scen, yr = sc === 'today' ? 'today' : 'by 2030', mhN = run(MH, C, sc).need, inN = run(IN, C, sc).need, mhF = mhN.L3 + mhN.L3_bus, inF = inN.L3 + inN.L3_bus;
@@ -364,20 +362,20 @@ V.overview = {
     const ends = orderNodes(nh48).filter((x) => !x.h), e0 = ends[0].t, e1 = ends[ends.length - 1].t;
     const nm = (t) => (t.NAME11 === t.district_key.split(' (')[0] ? t.NAME11 : `${t.NAME11} (${t.district_key.split(' (')[0]})`); this.ends = `${nm(e0)} to ${nm(e1)}`;
     const mid = ends[Math.floor(ends.length * 0.62)];
-    const dc = (k) => d3.geoCentroid(D.districts.find((x) => x.properties.district_key === k));
+    const mhc = d3.geoCentroid(D.states.find((x) => x.properties.state === 'MH'));
     this.TM = [
-      [dc('Pune'), 150, 70, 'g', 'Pune', `${nf(run(pune, C, sc).need.L3)} fast chargers (60 kW) needed, ${nf(pune.spare_MW_listed)} MW spare at substations`],
-      [mid.c, -40, 128, 'b', `NH 48, ${nf(nh48.km)} km in Maharashtra`, `${nf(2 * nh48.n20.length)} stations at one every 20 km`],
+      [mhc, 190, 60, 'g', 'Maharashtra, our pilot', `${nf(mhF)} fast chargers needed, ${nf(apMH)} of ${nf(apAll)} PM E-DRIVE approvals`],
     ];
     $('#htags').innerHTML = this.TM.map(([, , , c, h, t], i) => `<button type="button" class="tg5 t-${c}" data-i="${i}"><span><b>${esc(h)}</b><small>${t}</small></span></button>`).join('');
-    $$('#htags .tg5').forEach((b) => (b.onclick = () => { if (this.TM[+b.dataset.i][3] === 'b') go('highways'); else { V.map.pending = { k: 'd', id: 'Pune' }; go('map'); } }));
+    $$('#htags .tg5').forEach((b) => (b.onclick = () => { V.map.pending = { k: 's', id: 'MH' }; go('map'); }));
     this.placeMap(); this.paintMap(); if (this.m && this.m.W) requestAnimationFrame(() => declutter(this.m, '#htags .tg5, #hlead circle'));
     /* the claim: three shares of India, one comparison */
     const bars = [['Fast-charging demand', dShare, 'Our model, VAHAN 30 Nov 2026'], ['Public fast stations today', sShare, 'Ministry of Power, Dec 2025'], ['PM E-DRIVE chargers approved', aShare, `${nf(apMH)} of ${nf(apAll)}, Lok Sabha 22 Jul 2026`]];
     const bmax = Math.max(dShare, sShare, 0.01) * 1.15;
     $('#brief6').innerHTML = `
-      <h1 class="big6">Maharashtra gets none of the new charger money</h1>
-      <p class="lede6">It has ${pc(dShare)} of India's fast-charging demand and ${pc(sShare)} of its fast stations, but ${nf(apMH)} of the ${nf(apAll)} chargers approved under PM E-DRIVE.</p>
+      <h1 class="big6">India needs ${nf(inF)} fast chargers ${yr}. The money is not following the need.</h1>
+      <p class="lede6">Take Maharashtra: it has ${pc(dShare)} of India's fast-charging demand and ${pc(sShare)} of its fast stations, but ${nf(apMH)} of the ${nf(apAll)} chargers approved under PM E-DRIVE.</p>
+      <small class="bh6">Maharashtra's share of India</small>
       <div class="bars7">${bars.map(([l, v, s], i) => `<div class="b7 ${i === 2 ? 'hot' : ''}"><div class="bl"><span>${l}</span><b>${pc(v)}</b></div><div class="bt"><i data-w="${((v / bmax) * 100).toFixed(1)}"></i></div><small>${s}</small></div>`).join('')}</div>
       <div class="acts6"><button class="btn pri" type="button" id="b6print">Print the brief</button><button class="btn" type="button" id="b6csv">District CSV</button></div>`;
     setTimeout(() => $$('#brief6 [data-w]').forEach((e) => (e.style.width = Math.max(0.8, +e.dataset.w) + '%')), 60);
@@ -386,19 +384,19 @@ V.overview = {
     $('#b6print').onclick = () => this.print();
     /* stat cards: numbers only, each says what it is made of */
     this.CSV = [
-      () => toCSV([MH], [['state', (p) => p.state_name], ['fast_60kW_' + sc, () => mhN.L3], ['bus_' + sc, () => mhN.L3_bus], ['at_25pct_use', () => lo], ['at_10pct_use', () => hi]]),
       () => toCSV(states, [['state', (p) => p.state_name], ['fast_60kW_' + sc, (p) => run(p, C, sc).need.L3], ['bus_' + sc, (p) => run(p, C, sc).need.L3_bus]]),
+      () => toCSV([MH], [['state', (p) => p.state_name], ['fast_60kW_' + sc, () => mhN.L3], ['bus_' + sc, () => mhN.L3_bus], ['at_25pct_use', () => lo], ['at_10pct_use', () => hi]]),
       () => toCSV(states, [['state', (p) => p.state_name], ['public_fast_stations_mop_dec2025', (p) => p.stations_fast_mop_dec2025], ['public_slow_stations_mop_dec2025', (p) => p.stations_slow_mop_dec2025]]),
       () => toCSV(D.approvals, [['state', (r) => r.state_name || r.code], ['pm_edrive_approved', (r) => r.chargers_approved], ['installed', (r) => r.installed]]),
     ];
     const card = (i, label, v, note, src) => `<div class="s7"><span class="sl">${label}</span><b class="sv chg">${v}</b><span class="sn">${note}</span><div class="kf6"><a href="#method">${src}</a><button type="button" class="dl6" data-i="${i}" aria-label="Download ${label} as CSV">CSV</button></div></div>`;
     $('#k4').innerHTML = [
-      card(0, `Fast chargers Maharashtra needs ${yr}`, nf(mhF), `${nf(mhN.L3)} at 60 kW and ${nf(mhN.L3_bus)} for buses. ${nf(lo)} to ${nf(hi)} if chargers are busy 25% to 10% of the day`, 'Source: our model'),
-      card(1, `Fast chargers India needs ${yr}`, nf(inF), `${nf(inN.L3)} at 60 kW and ${nf(inN.L3_bus)} for buses`, 'Source: our model'),
-      card(2, 'Public fast stations in Maharashtra', nf(stMH), `of ${nf(stIN)} in India. A station has one or more chargers`, 'Source: Ministry of Power'),
+      card(0, `Fast chargers India needs ${yr}`, nf(inF), `${nf(inN.L3)} at 60 kW and ${nf(inN.L3_bus)} for buses`, 'Source: our model'),
+      card(1, `Fast chargers Maharashtra needs ${yr}`, nf(mhF), `${nf(mhN.L3)} at 60 kW and ${nf(mhN.L3_bus)} for buses. ${nf(lo)} to ${nf(hi)} if chargers are busy 25% to 10% of the day`, 'Source: our model'),
+      card(2, 'Public fast stations in India', nf(stIN), `${nf(stMH)} in Maharashtra. A station has one or more chargers`, 'Source: Ministry of Power'),
       card(3, 'PM E-DRIVE chargers approved', nf(apAll), `${nf(apMH)} for Maharashtra. ${nf(sum(D.approvals, (r) => r.installed || 0))} installed so far`, 'Source: Lok Sabha, Jul 2026'),
     ].join('');
-    $$('#k4 .dl6').forEach((b) => (b.onclick = () => download(['neuravolt_mh_fast_need', 'neuravolt_fast_need_by_state', 'neuravolt_fast_stations_by_state', 'neuravolt_pm_edrive'][+b.dataset.i] + '.csv', this.CSV[+b.dataset.i]())));
+    $$('#k4 .dl6').forEach((b) => (b.onclick = () => download(['neuravolt_fast_need_by_state', 'neuravolt_mh_fast_need', 'neuravolt_fast_stations_by_state', 'neuravolt_pm_edrive'][+b.dataset.i] + '.csv', this.CSV[+b.dataset.i]())));
     /* main chart: demand share vs approval share, by state */
     const apSum = apAll, rows = [...states].filter((p) => fast(p, sc) > 0).sort((a, b) => fast(b, sc) - fast(a, sc)).slice(0, 9).map((p) => [p, fast(p, sc) / inF, apOf(p.state) / apSum]);
     const mx = Math.max(...rows.map((r) => Math.max(r[1], r[2])));
@@ -409,7 +407,7 @@ V.overview = {
     $('#sh7csv').onclick = () => download('neuravolt_demand_vs_approvals.csv', toCSV(rows, [['state', (r) => r[0].state_name], ['share_of_fast_demand', (r) => r[1].toFixed(4)], ['share_of_pm_edrive_approvals', (r) => r[2].toFixed(4)]]));
     /* ranked districts */
     const pdl = [...dists].sort((a, b) => run(b, C, sc).need.L3 - run(a, C, sc).need.L3).slice(0, 8), mxp = run(pdl[0], C, sc).need.L3;
-    $('#pd').innerHTML = `<div class="ph7"><h2>Districts to start with</h2><p>60 kW fast chargers needed ${yr}</p></div>${pdl.map((p, i) => { const n = run(p, C, sc).need.L3; return `<button type="button" class="pr6" data-id="${esc(p.district_key)}"><span class="rk">${i + 1}</span><span class="nm"><b>${esc(p.district_key.split(' (')[0])}</b></span><span class="bw"><i style="width:${((n / mxp) * 100).toFixed(0)}%"></i></span><b class="nv">${nf(n)}</b></button>`; }).join('')}`;
+    $('#pd').innerHTML = `<div class="ph7"><h2>Maharashtra districts to start with</h2><p>60 kW fast chargers needed ${yr}</p></div>${pdl.map((p, i) => { const n = run(p, C, sc).need.L3; return `<button type="button" class="pr6" data-id="${esc(p.district_key)}"><span class="rk">${i + 1}</span><span class="nm"><b>${esc(p.district_key.split(' (')[0])}</b></span><span class="bw"><i style="width:${((n / mxp) * 100).toFixed(0)}%"></i></span><b class="nv">${nf(n)}</b></button>`; }).join('')}`;
     $$('#pd .pr6').forEach((b) => (b.onclick = () => { V.map.pending = { k: 'd', id: b.dataset.id }; go('map'); }));
     /* decisions: one flat list */
     const pl = V.budget.calc({ budget: 50, kw: 60, govt: 'govt', scen: 'today', basis: 'capex', site: 4 }), unit = C.costs_rs_lakh.ccs2_50kw_evse + C.costs_rs_lakh.upstream_le_100kw;
@@ -765,13 +763,17 @@ V.roadmap = {
 /* ================= GUIDED DEMO and user journeys ================= */
 const TOURS = {
   demo: [
-    ['overview', 'The claim', 'Maharashtra has 17% of India\'s fast-charging demand and none of the PM E-DRIVE approvals. The map shows where the need sits.', () => { const b = $('#htools [data-v=today]'); if (b) b.click(); }],
-    ['overview', 'Who got the approvals', 'Demand share against approval share, state by state. Each card downloads its own CSV.', () => { setTimeout(() => $('#share7') && $('#share7').scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' }), 300); }],
-    ['map', 'Pune, district by district', 'Every number for the district, its Gap Score, the towns to start in and the grid headroom.', () => { V.map.pending = { k: 'd', id: 'Pune' }; }],
-    ['budget', 'Spend an example ₹50 crore', 'Chargers go to districts in proportion to need, then to towns near a highway. The pay-back check sits below.', () => { Object.assign(V.budget.st, { budget: 50, kw: 60, govt: 'govt', scen: 'today', basis: 'capex' }); }],
-    ['highways', 'Build NH 48 first', 'A station pair every 20 km, as the MoP 2024 guidelines set, with the known chargers along the road.', () => { V.highways.sel = 'NH 48'; }],
-    ['method', 'Why the numbers hold', 'The worked example, the assumptions that move it most, and 62 data checks.', () => {}],
-    ['roadmap', 'From Maharashtra to India', 'Four stages. Adding a state means loading its data; the model stays the same.', () => {}],
+    ['overview', 'India at a glance', 'Fast chargers each state needs today, worked out from registered EVs. Darker means more needed.', () => { const b = $('#htools [data-v=today]'); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); scrollTo({ top: 0, behavior: RM ? 'auto' : 'smooth' }); }],
+    ['overview', 'Is the money following the need?', 'Each state\'s share of demand against its share of PM E-DRIVE approvals. Maharashtra: 17% of demand, 0% of approvals.', () => { setTimeout(() => $('#share7') && $('#share7').scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' }), 300); }],
+    ['map', 'Every state, one click away', 'Chargers needed and EVs for all 36 states and union territories. Next, we open Maharashtra.', () => { Object.assign(V.map.st, { layer: 'need', scen: 'today' }); V.map.pending = { k: 'in' }; }],
+    ['map', 'Maharashtra, district by district', 'All 35 districts, ranked High, Medium or Low by fast chargers needed.', () => { Object.assign(V.map.st, { layer: 'prio', scen: 'today' }); V.map.pending = { k: 's', id: 'MH' }; }],
+    ['map', 'Pune needs 143 fast chargers', 'About 3 lakh EVs. The panel names the towns to start in: Daund, Baramati and Indapur.', () => { Object.assign(V.map.st, { layer: 'prio', scen: 'today', tab: 'ov' }); V.map.pending = { k: 'd', id: 'Pune' }; }],
+    ['map', 'Where supply falls short', 'Gap score 39 of 100. Marked low confidence: open data lists only about 2% of real stations.', () => { Object.assign(V.map.st, { scen: 'today', tab: 'gap' }); V.map.pending = { k: 'd', id: 'Pune' }; }],
+    ['budget', 'What \u20b950 crore buys', '226 fast chargers in 28 districts. Shared by need, then to towns near a highway and far from known chargers.', () => { Object.assign(V.budget.st, { budget: 50, kw: 60, govt: 'govt', scen: 'today', basis: 'capex' }); }],
+    ['highways', 'Highways: NH 48 first', '44 stations over 434 km: a pair every 20 km, and 8 for trucks and buses, as the 2024 guidelines ask.', () => { V.highways.sel = 'NH 48'; }],
+    ['chargers', 'The right charger for each vehicle', 'The need split by charger type, from slow plugs for scooters to fast chargers for cars and buses.', () => {}],
+    ['method', 'How we got 143 for Pune', 'Vehicles \u00d7 km a day \u00d7 energy per km \u00d7 share charged in public, divided by what one charger gives in a day.', () => {}],
+    ['roadmap', 'From one state to all of India', 'The model stays the same. Adding a state means loading its data: 10 states next, then all of India.', () => {}],
   ],
   j1: [
     ['map', 'How does Maharashtra compare?', 'The India map: fast chargers needed and EVs per public station for every state.', () => { V.map.st.layer = 'gap'; V.map.pending = { k: 'in' }; }, 'Done'],
@@ -799,11 +801,17 @@ function demo(i, tour) {
   if (tour) dTour = tour; const T = TOURS[dTour];
   clearTimeout(dT); if (i < 0 || i >= T.length) { $('#coach').hidden = true; dI = -1; return; }
   dI = i; const [v, h, p, f, stt] = T[i]; f(); go(v); if (v === 'map' && vInit.map) V.map.show();
-  $('#coach').hidden = false; $('#c-step').innerHTML = `${dTour === 'demo' ? 'Step' : dTour === 'j1' ? 'Nodal officer, step' : 'MHI officer, step'} ${i + 1} of ${T.length}${stt ? ` <span class="st8 s-${stt.toLowerCase()}">${stt}</span>` : ''}`; $('#c-h').textContent = h; $('#c-p').textContent = p; $('#c-n').textContent = i === T.length - 1 ? 'Finish' : 'Next';
-  const pb = $('#c-pb'); pb.style.transition = 'none'; pb.style.transform = 'scaleX(0)'; requestAnimationFrame(() => { pb.style.transition = 'transform 12s linear'; pb.style.transform = 'scaleX(1)'; });
-  dT = setTimeout(() => demo(i + 1), 12000);
+  $('#coach').hidden = false; $('#c-step').innerHTML = `${dTour === 'demo' ? 'Guide' : dTour === 'j1' ? 'Nodal officer' : 'MHI officer'}, step ${i + 1} of ${T.length}${stt ? ` <span class="st8 s-${stt.toLowerCase()}">${stt}</span>` : ''}`; $('#c-h').textContent = h; $('#c-p').textContent = p; $('#c-n').textContent = i === T.length - 1 ? 'Finish' : 'Next'; $('#c-b').disabled = i === 0;
+  const pb = $('#c-pb'); pb.style.transition = RM ? 'none' : 'transform .3s'; pb.style.transform = `scaleX(${(i + 1) / T.length})`;
 }
-$('#c-n').onclick = () => demo(dI + 1); $('#top-demo').onclick = () => demo(0, 'demo'); $('#c-x').onclick = () => demo(-1);
+/* the presenter moves the guide: Next and Back, arrow keys or a clicker (Page Up/Down); it never moves on its own */
+$('#c-n').onclick = () => demo(dI + 1); $('#c-b').onclick = () => demo(Math.max(0, dI - 1)); $('#top-demo').onclick = () => demo(0, 'demo'); $('#c-x').onclick = () => demo(-1);
+document.addEventListener('keydown', (e) => {
+  if (dI < 0 || e.target.closest('input,select,textarea')) return;
+  if (['ArrowRight', 'PageDown'].includes(e.key)) { e.preventDefault(); demo(dI + 1); }
+  else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); demo(Math.max(0, dI - 1)); }
+  else if (e.key === 'Escape') demo(-1);
+});
 
 window.addEventListener('hashchange', route);
 route();
